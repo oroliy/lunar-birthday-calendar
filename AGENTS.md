@@ -11,10 +11,8 @@ There is no lint/typecheck/test command. Verification is manual: open the page, 
 ## Dependencies (CDN, pinned — never use `@latest`)
 Loaded from jsDelivr at the **end of `<body>`** in `index.html` (after the DOM, before the inline script — they're render-blocking and `lunar.js` alone is ~300 KB; the inline `init()` calls `Lunar` synchronously, so they must load before it runs):
 - `lunar-javascript@1.7.7` — lunar↔solar conversion
-- `chinese-conv@4.0.0` — simplified↔traditional Chinese
-- `ics.js@2.3.2` — ICS file generation
 
-Bumping a version requires manual re-testing of ICS output; breaking changes have shipped on minor bumps before.
+Bumping the version requires manual re-testing of conversions and ICS output.
 
 ## lunar-javascript date API — critical
 Verified from the 1.7.7 source, and it contradicts native JS `Date`:
@@ -37,10 +35,9 @@ Lunar.fromYmd(year, lunarMonthArg(month, isLeapMonth), day)
 **Leap-month check:** `LunarYear.fromYear(y).getLeapMonth()` returns the leap month (1–12) for year `y`, or `0` if none. Do **not** call `.getLeapMonth()` on `lunar.getYear()` — that returns a plain number and throws.
 
 ## ICS generation
-- All-day, `YEARLY` recurrence, no `UNTIL`/`COUNT` (permanent).
-- Date format `YYYYMMDDT000000Z` (UTC, `Z` suffix).
-- First occurrence uses **next year** (`new Date().getFullYear() + 1`).
-- Guard with `if (typeof ics === 'undefined')` before calling `ics()` — the CDN load can fail.
+- Calculate separate all-day events for the current and next 49 lunar years. Skip past dates and years where the selected lunar date does not exist. Explain this finite range in the UI and README.
+- Use `DTSTART;VALUE=DATE` and exclusive next-day `DTEND;VALUE=DATE`; do not use a Gregorian yearly recurrence for lunar dates.
+- Escape text and fold lines at 75 UTF-8 octets. Handle lunar library load failures.
 
 ## Data & language
 - `localStorage` key `'lunarBirthdays'` → JSON array of `{ id, name, referenceYear, lunarMonth, lunarDay, isLeapMonth, note, createdAt }`.

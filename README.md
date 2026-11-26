@@ -8,8 +8,8 @@ A simple and easy-to-use lunar birthday calendar generator that converts lunar b
 
 - ✅ 添加农历生日（支持姓名和备注）
 - ✅ 选择农历日期（月份、日期、闰月支持）
-- ✅ 自动计算下一年公历日期预览
-- ✅ 生成永久重复的ICS日历文件
+- ✅ 自动计算未来公历日期预览
+- ✅ 生成未来50个农历年的ICS日历事件
 - ✅ 本地数据持久化（localStorage）
 - ✅ 简繁体中文切换
 - ✅ 响应式设计，支持移动端和桌面端
@@ -75,8 +75,7 @@ cd lunar-birthday-calendar
 
 - **纯HTML/CSS/JavaScript** - 无需构建工具
 - **lunar-javascript v1.7.7** - 农历/公历转换
-- **chinese-conv v4.0.0** - 简繁体转换
-- **ics.js** - ICS文件生成
+- **ICS** - 在浏览器中生成日历文件
 - **CDN加载** - 使用jsDelivr CDN加载依赖库
 
 ## 注意事项 / Important Notes
@@ -88,9 +87,9 @@ cd lunar-birthday-calendar
    - 如果选择的年份没有闰月，系统会显示警告
 
 2. **ICS文件格式**
-   - 生成的ICS文件使用全年重复规则（YEARLY）
-   - 事件为全天事件
-   - 永久重复（无结束日期）
+   - 生成未来50个农历年的独立事件；已过去的日期不会导出
+   - 事件为全天事件；没有对应闰月或农历三十的年份跳过
+   - 导出范围结束后需要重新生成并导入
    - 兼容Google Calendar、Apple Calendar、Outlook等主流日历应用
 
 3. **数据安全**
@@ -104,7 +103,7 @@ cd lunar-birthday-calendar
    - 需要支持localStorage
 
 5. **时区**
-   - ICS文件使用UTC时间
+   - ICS全天事件使用不带时区的日期
    - 全天事件不受时区影响
    - 日历应用会自动处理时区转换
 
@@ -175,8 +174,6 @@ lunar-birthday-calendar/
 感谢以下开源项目：
 
 - [lunar-javascript](https://6tail.cn/lunar/) - 农历/公历转换库
-- [ics.js](https://github.com/nwcell/ics.js) - ICS文件生成库
-- [chinese-conv](https://github.com/pleasurazy/chinese-conv) - 简繁体转换库
 
 ## 常见问题 / FAQ
 
@@ -186,7 +183,7 @@ A: 农历为了调整与太阳年（回归年）的长度，每隔几年就会�
 
 **Q: 如何确定我的生日是闰月还是普通月？**
 
-A: 您可以查询农历日历或咨询家人确认。如果不确定，可以分别添加普通月和闰月两个版本，下一年公历日期会告诉您哪个是正确的。
+A: 您可以查询农历日历或咨询家人确认。请查询出生年份的农历日历确认；普通月和闰月是不同的日期。
 
 **Q: 生成的ICS文件可以编辑吗？**
 
@@ -199,7 +196,7 @@ A: 目前不支持批量导入，需要逐个添加。未来版本可能会支�
 **Q: 数据会丢失吗？**
 
 A: 
-- 清除浏览器缓存/数据不会丢失localStorage数据
+- 清除站点数据可能删除localStorage数据
 - 但在不同浏览器或设备间不会自动同步
 - 建议定期导出ICS文件备份
 

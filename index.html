@@ -412,7 +412,7 @@
                         </div>
                         <div class="form-group">
                             <label for="month"><span data-i18n="lunarMonth">农历月份</span> <span class="optional-indicator">(必填)</span></label>
-                            <select id="month">
+                            <select id="month" onchange="checkLeapMonth()">
                             </select>
                         </div>
                         <div class="form-group">
@@ -482,7 +482,7 @@
             <ul>
                 <li data-i18n="note1">农历闰月不固定，每年不同，需要手动选择</li>
                 <li data-i18n="note2">如果选择的年份没有闰月，系统会显示警告</li>
-                <li data-i18n="note3">生成的ICS文件会永久重复（每年）</li>
+                <li data-i18n="note3">导出未来50个农历年的日期；没有对应闰月或三十的年份跳过。到期后请重新导出。</li>
                 <li data-i18n="note4">所有数据保存在浏览器本地，不会上传到服务器</li>
                 <li data-i18n="note5">建议使用现代浏览器（Chrome、Firefox、Safari、Edge）</li>
             </ul>
@@ -498,8 +498,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.7/lunar.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chinese-conv@4.0.0/dist/index.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/ics.js@2.3.2/dist/ics.min.js"></script>
     <script>
         let birthdays = [];
         let currentLanguage = 'zh-CN';
@@ -538,7 +536,7 @@
                 notes: '注意事项',
                 note1: '农历闰月不固定，每年不同，需要手动选择',
                 note2: '如果选择的年份没有闰月，系统会显示警告',
-                note3: '生成的ICS文件会永久重复（每年）',
+                note3: '导出未来50个农历年的日期；没有对应闰月或三十的年份跳过。到期后请重新导出。',
                 note4: '所有数据保存在浏览器本地，不会上传到服务器',
                 note5: '建议使用现代浏览器（Chrome、Firefox、Safari、Edge）',
                 importICS: '导入ICS文件',
@@ -562,7 +560,10 @@
                 solarLabel: '公历',
                 noBirthdayError: '请先添加至少一个生日',
                 icsLoadError: 'ICS库未加载，请刷新页面重试',
-                generateFailed: '生成ICS文件失败，请查看控制台'
+                generateFailed: '生成ICS文件失败，请查看控制台',
+                invalidDate: '参考年份中没有该农历日期，请检查月份和日期',
+                lunarLoadError: '农历计算库未加载，请检查网络后刷新',
+                unavailable: '该年无此农历日期'
             },
             'zh-TW': {
                 title: '農曆生日日曆生成器',
@@ -597,7 +598,7 @@
                 notes: '注意事項',
                 note1: '農曆閏月不固定，每年不同，需要手動選擇',
                 note2: '如果選擇的年份沒有閏月，系統會顯示警告',
-                note3: '生成的ICS文件會永久重複（每年）',
+                note3: '匯出未來50個農曆年的日期；沒有對應閏月或三十的年份跳過。到期後請重新匯出。',
                 note4: '所有數據保存在瀏覽器本地，不會上傳到服務器',
                 note5: '建議使用現代瀏覽器（Chrome、Firefox、Safari、Edge）',
                 importICS: '導入ICS文件',
@@ -621,7 +622,10 @@
                 solarLabel: '公曆',
                 noBirthdayError: '請先添加至少一個生日',
                 icsLoadError: 'ICS庫未加載，請刷新頁面重試',
-                generateFailed: '生成ICS文件失敗，請查看控制台'
+                generateFailed: '生成ICS文件失敗，請查看控制台',
+                invalidDate: '參考年份中沒有該農曆日期，請檢查月份和日期',
+                lunarLoadError: '農曆計算庫未載入，請檢查網路後重新整理',
+                unavailable: '該年無此農曆日期'
             }
         };
 
@@ -644,6 +648,7 @@
         function populateYearSelect() {
             const yearSelect = document.getElementById('year');
             const currentYear = new Date().getFullYear();
+            yearSelect.innerHTML = '';
             for (let i = currentYear - 50; i <= currentYear + 10; i++) {
                 const option = document.createElement('option');
                 option.value = i;
@@ -720,7 +725,7 @@
 
                     dates.push({ year: solarYear, date: `${solarYear}-${month}-${day}` });
                 } catch (e) {
-                    dates.push({ year: year, date: '计算失败' });
+                    dates.push({ year: year, date: translations[currentLanguage].unavailable });
                 }
             }
 
@@ -737,9 +742,14 @@
             const isLeapMonth = document.getElementById('isLeapMonth').checked;
             const note = document.getElementById('note').value.trim();
 
-            const warning = document.getElementById('leapMonthWarning');
-            if (warning.classList.contains('show')) {
-                showToast('该年份没有闰月，请选择其他年份或取消闰月', 'error');
+            if (typeof Lunar === 'undefined' || typeof LunarYear === 'undefined') {
+                showToast(translations[currentLanguage].lunarLoadError, 'error');
+                return;
+            }
+            try {
+                Lunar.fromYmd(year, lunarMonthArg(month, isLeapMonth), day);
+            } catch (error) {
+                showToast(translations[currentLanguage].invalidDate, 'error');
                 return;
             }
 
@@ -798,6 +808,12 @@
             }
         }
 
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+        }
+
         function renderBirthdays() {
             const list = document.getElementById('birthdayList');
             
@@ -825,16 +841,16 @@
                 return `
                     <div class="birthday-item">
                         <div class="birthday-info">
-                            <div class="birthday-name">${birthday.name}</div>
+                            <div class="birthday-name">${escapeHtml(birthday.name)}</div>
                             <div class="birthday-date">
                                 <span class="lunar">${t.lunarLabel}：${lunarDisplay}</span>
                                 <br>
                                 ${datesDisplay}
                             </div>
-                            ${birthday.note ? `<div class="birthday-note">${birthday.note}</div>` : ''}
+                            ${birthday.note ? `<div class="birthday-note">${escapeHtml(birthday.note)}</div>` : ''}
                         </div>
                         <div class="birthday-actions">
-                            <button class="btn btn-danger" onclick="deleteBirthday('${birthday.id}')">${t.del}</button>
+                            <button class="btn btn-danger" data-id="${escapeHtml(birthday.id)}" onclick="deleteBirthday(this.dataset.id)">${t.del}</button>
                         </div>
                     </div>
                 `;
@@ -845,59 +861,80 @@
             document.getElementById('birthdayCount').textContent = birthdays.length;
         }
 
+        // RFC 5545 text escaping and UTF-8-aware 75-octet line folding.
+        function icsText(value) {
+            return String(value).replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n')
+                .replace(/;/g, '\\;').replace(/,/g, '\\,');
+        }
+
+        function foldIcsLine(line) {
+            const encoder = new TextEncoder();
+            const lines = [];
+            let part = '';
+            for (const char of line) {
+                if (encoder.encode(part + char).length > 75) {
+                    lines.push(part);
+                    part = ' ';
+                }
+                part += char;
+            }
+            lines.push(part);
+            return lines.join('\r\n');
+        }
+
         function generateICS() {
             const t = translations[currentLanguage];
-
             if (birthdays.length === 0) {
                 showToast(t.noBirthdayError, 'error');
                 return;
             }
-
-            if (typeof ics === 'undefined') {
-                showToast(t.icsLoadError, 'error');
+            if (typeof Lunar === 'undefined') {
+                showToast(t.lunarLoadError, 'error');
                 return;
             }
-
             try {
-                const cal = ics();
-                const currentYear = new Date().getFullYear();
-                const nextYear = currentYear + 1;
-
+                const now = new Date();
+                const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'),
+                    String(now.getDate()).padStart(2, '0')].join('');
+                const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+                const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lunar Birthday Calendar//ZH', 'CALSCALE:GREGORIAN'];
+                let count = 0;
                 birthdays.forEach(birthday => {
-                    try {
-                        const lunar = Lunar.fromYmd(nextYear, lunarMonthArg(birthday.lunarMonth, birthday.isLeapMonth), birthday.lunarDay);
-                        const solar = lunar.getSolar();
-
-                        const year = solar.getYear();
-                        const month = String(solar.getMonth()).padStart(2, '0');
-                        const day = String(solar.getDay()).padStart(2, '0');
-
-                        const startDate = `${year}${month}${day}T000000Z`;
-                        const endDate = `${year}${month}${day}T000000Z`;
-
-                        const lunarDisplay = getLunarDateDisplay(birthday.lunarMonth, birthday.lunarDay, birthday.isLeapMonth);
-                        let description = `农历：${lunarDisplay}`;
-                        if (birthday.note) {
-                            description += `\n备注：${birthday.note}`;
+                    for (let year = now.getFullYear(); year < now.getFullYear() + 50; year++) {
+                        let solar;
+                        try {
+                            solar = Lunar.fromYmd(year, lunarMonthArg(birthday.lunarMonth, birthday.isLeapMonth), birthday.lunarDay).getSolar();
+                        } catch (error) {
+                            // Some years have no matching leap month or thirtieth day.
+                            continue;
                         }
-
-                        cal.addEvent(
-                            `${birthday.name}的生日 (${lunarDisplay})`,
-                            description,
-                            '',
-                            startDate,
-                            endDate,
-                            { freq: 'YEARLY' }
-                        );
-                    } catch (e) {
-                        console.error(`Failed to process birthday ${birthday.name}:`, e);
+                        const date = solar.toYmd().replace(/-/g, '');
+                        if (date < today) continue;
+                        const end = new Date(Date.UTC(solar.getYear(), solar.getMonth() - 1, solar.getDay() + 1));
+                        const endDate = end.toISOString().slice(0, 10).replace(/-/g, '');
+                        const lunarDisplay = getLunarDateDisplay(birthday.lunarMonth, birthday.lunarDay, birthday.isLeapMonth);
+                        const description = `${t.lunarLabel}：${lunarDisplay}` + (birthday.note ? `\n${t.note}：${birthday.note}` : '');
+                        lines.push('BEGIN:VEVENT', `UID:${encodeURIComponent(birthday.id)}-${year}@lunar-birthday-calendar`,
+                            `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${date}`, `DTEND;VALUE=DATE:${endDate}`,
+                            `SUMMARY:${icsText(birthday.name + '的生日 (' + lunarDisplay + ')')}`,
+                            `DESCRIPTION:${icsText(description)}`, 'END:VEVENT');
+                        count++;
                     }
                 });
-
-                cal.download('lunar-birthdays.ics');
-                showToast(translations[currentLanguage].successfullyGenerated);
-            } catch (e) {
-                console.error('Failed to generate ICS:', e);
+                if (!count) throw new Error('No matching dates');
+                lines.push('END:VCALENDAR');
+                const blob = new Blob([lines.map(foldIcsLine).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'lunar-birthdays.ics';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast(t.successfullyGenerated);
+            } catch (error) {
+                console.error('Failed to generate ICS:', error);
                 showToast(t.generateFailed, 'error');
             }
         }
