@@ -58,3 +58,5 @@ Lunar.fromYmd(year, lunarMonthArg(month, isLeapMonth), day)
 - GitHub Pages, auto-deploys on push to `main` via `.github/workflows/deploy.yml`.
 - Live URL: https://oroliy.github.io/lunar-birthday-calendar/
 - Work directly on `main`; manual browser verification expected before considering work done.
+
+- Cloudflare Workers serves the same site at https://lunar.liygfg.com/. The assets-only deployment configuration is `cloudflare.config.ts`; copy `index.html` into a clean directory and deploy it with `cf deploy <directory>`.

@@ -17,7 +17,9 @@ A simple and easy-to-use lunar birthday calendar generator that converts lunar b
 
 ## 在线使用 / Online Usage
 
-访问在线版本即可直接使用：https://oroliy.github.io/lunar-birthday-calendar/
+访问在线版本即可直接使用：https://lunar.liygfg.com/
+
+备用地址：https://oroliy.github.io/lunar-birthday-calendar/
 
 ## 本地使用 / Local Usage
 
