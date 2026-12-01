@@ -123,7 +123,7 @@ lunar-birthday-calendar/
 
 ## 部署 / Deployment
 
-本项目已自动部署到GitHub Pages：https://oroliy.github.io/lunar-birthday-calendar/
+本项目推送到 `main` 后由 Cloudflare Workers Builds 自动部署至 https://lunar.liygfg.com/，同时由 GitHub Actions 部署到 GitHub Pages：https://oroliy.github.io/lunar-birthday-calendar/
 
 ### 自定义部署 / Custom Deployment
 
