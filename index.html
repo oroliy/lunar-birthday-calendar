@@ -709,23 +709,32 @@
             return monthDisplay + lunarDay;
         }
 
-         function getNextSolarDates(lunarMonth, lunarDay, isLeapMonth) {
-            const currentYear = new Date().getFullYear();
+        function localLunarDate(now) {
+            const solar = Solar.fromYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+            return { today: solar.toYmd(), lunarYear: solar.getLunar().getYear() };
+        }
+
+        function birthdaySolarDate(year, month, day, isLeapMonth) {
+            try {
+                return Lunar.fromYmd(year, lunarMonthArg(month, isLeapMonth), day).getSolar();
+            } catch (error) {
+                // This year may not have the requested leap month or thirtieth day.
+                return null;
+            }
+        }
+
+        function getNextSolarDates(lunarMonth, lunarDay, isLeapMonth) {
+            if (typeof Solar === 'undefined' || typeof Lunar === 'undefined') return [];
+            const { today, lunarYear } = localLunarDate(new Date());
             const dates = [];
 
-            for (let j = 0; j < 5; j++) {
-                const year = currentYear + 1 + j;
-                try {
-                    const lunar = Lunar.fromYmd(year, lunarMonthArg(lunarMonth, isLeapMonth), lunarDay);
-                    const solar = lunar.getSolar();
-
-                    const solarYear = solar.getYear();
-                    const month = String(solar.getMonth()).padStart(2, '0');
-                    const day = String(solar.getDay()).padStart(2, '0');
-
-                    dates.push({ year: solarYear, date: `${solarYear}-${month}-${day}` });
-                } catch (e) {
-                    dates.push({ year: year, date: translations[currentLanguage].unavailable });
+            for (let previewYear = lunarYear; dates.length < 5; previewYear++) {
+                const solar = birthdaySolarDate(previewYear, lunarMonth, lunarDay, isLeapMonth);
+                if (solar) {
+                    const date = solar.toYmd();
+                    if (date >= today) dates.push({ year: solar.getYear(), date });
+                } else if (previewYear > lunarYear) {
+                    dates.push({ year: previewYear, date: translations[currentLanguage].unavailable });
                 }
             }
 
@@ -888,33 +897,28 @@
                 showToast(t.noBirthdayError, 'error');
                 return;
             }
-            if (typeof Lunar === 'undefined') {
+            if (typeof Lunar === 'undefined' || typeof Solar === 'undefined') {
                 showToast(t.lunarLoadError, 'error');
                 return;
             }
             try {
                 const now = new Date();
-                const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'),
-                    String(now.getDate()).padStart(2, '0')].join('');
+                const { today, lunarYear } = localLunarDate(now);
                 const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
                 const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lunar Birthday Calendar//ZH', 'CALSCALE:GREGORIAN'];
                 let count = 0;
                 birthdays.forEach(birthday => {
-                    for (let year = now.getFullYear(); year < now.getFullYear() + 50; year++) {
-                        let solar;
-                        try {
-                            solar = Lunar.fromYmd(year, lunarMonthArg(birthday.lunarMonth, birthday.isLeapMonth), birthday.lunarDay).getSolar();
-                        } catch (error) {
-                            // Some years have no matching leap month or thirtieth day.
-                            continue;
-                        }
-                        const date = solar.toYmd().replace(/-/g, '');
-                        if (date < today) continue;
+                    for (let exportYear = lunarYear; exportYear < lunarYear + 50; exportYear++) {
+                        const solar = birthdaySolarDate(exportYear, birthday.lunarMonth, birthday.lunarDay, birthday.isLeapMonth);
+                        if (!solar) continue;
+                        const ymd = solar.toYmd();
+                        if (ymd < today) continue;
+                        const date = ymd.replace(/-/g, '');
                         const end = new Date(Date.UTC(solar.getYear(), solar.getMonth() - 1, solar.getDay() + 1));
                         const endDate = end.toISOString().slice(0, 10).replace(/-/g, '');
                         const lunarDisplay = getLunarDateDisplay(birthday.lunarMonth, birthday.lunarDay, birthday.isLeapMonth);
                         const description = `${t.lunarLabel}：${lunarDisplay}` + (birthday.note ? `\n${t.note}：${birthday.note}` : '');
-                        lines.push('BEGIN:VEVENT', `UID:${encodeURIComponent(birthday.id)}-${year}@lunar-birthday-calendar`,
+                        lines.push('BEGIN:VEVENT', `UID:${encodeURIComponent(birthday.id)}-${exportYear}@lunar-birthday-calendar`,
                             `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${date}`, `DTEND;VALUE=DATE:${endDate}`,
                             `SUMMARY:${icsText(birthday.name + '的生日 (' + lunarDisplay + ')')}`,
                             `DESCRIPTION:${icsText(description)}`, 'END:VEVENT');
